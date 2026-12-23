@@ -1,0 +1,27 @@
+scripts/try.sh
+  h_5539fd3470b479 42-46
+scripts/npm.mjs
+  s_9603ee032f59d3::t_a5e0fd1fd7560c 4,34-35
+  h_5539fd3470b479 18-21,25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c47884c9dc7a2d295195b7c7c3abb400cc2f1c0",
+  "prompts": {},
+  "humans": {
+    "h_5539fd3470b479": {
+      "author": "Thiago M. Dolabella <thiago.dmont@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_9603ee032f59d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30205f16-9ff9-48df-be67-1db9305e328a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Thiago M. Dolabella <thiago.dmont@gmail.com>"
+    }
+  }
+}
