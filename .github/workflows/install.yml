@@ -1,0 +1,75 @@
+name: install
+run-name: install ${{ inputs.tag }}
+
+# Installs a published version on clean machines the way people do: npm, Homebrew and moblog.dev/install.sh. `release`
+# runs it; run it once more when @moblog/cli is approved on npm, to have that package from npm too.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      staged:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A published version's tag, like v0.2.0
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  install:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # @moblog/cli can't be had from npm before its approval, nor a rehearsal's formula from the tap: made again here.
+      - name: What isn't public yet
+        if: inputs.staged || contains(inputs.tag, '-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/files.mjs "$TAG" files
+          node scripts/npm.mjs "$TAG" files packages
+          node scripts/formula.mjs "$TAG" files >moblog.rb
+      - name: npm
+        env:
+          STAGED: ${{ inputs.staged }}
+        run: |
+          if [ "$STAGED" = true ]; then
+            scripts/try.sh npm "$TAG" "packages/moblog-cli-${TAG#v}.tgz"
+          else
+            scripts/try.sh npm "$TAG"
+          fi
+      - name: moblog.dev/install.sh
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
+        run: scripts/try.sh curl "$TAG"
+      - name: Homebrew
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
+        run: |
+          case $TAG in *-*) formula=moblog.rb ;; *) formula= ;; esac
+          if [ "$RUNNER_OS" = macOS ]; then
+            scripts/try.sh brew "$TAG" "$formula"
+          else
+            docker run --rm -v "$PWD:/tap:ro" homebrew/brew bash -c 'cp -r /tap ~/tap && ~/tap/scripts/try.sh brew "$@"' try "$TAG" "$formula"
+          fi

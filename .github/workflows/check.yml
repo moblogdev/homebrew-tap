@@ -1,0 +1,88 @@
+name: check
+run-name: check ${{ github.event.client_payload.tag || inputs.tag }}
+
+# Tries a draft release's files on every system before anyone publishes them. moblog's own release job starts it when it
+# has made the draft; Run workflow does too. When all of them work, the draft becomes one ready to publish
+# (scripts/ready.sh). Drafts are for those who can write here, so each job fetches the files itself: an artifact of this
+# run would show them to everybody. Only the steps that fetch or make a draft have the token, not those that run the files.
+on:
+  repository_dispatch:
+    types: [draft]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The draft's tag, like v0.2.0
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: check
+
+env:
+  TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to see drafts
+    outputs:
+      id: ${{ steps.find.outputs.id }}
+    steps:
+      - id: find
+        name: The newest draft with this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | sort -n | tail -1)
+          [ -n "$id" ] || { echo "::error::no draft release for $TAG"; exit 1; }
+          echo "id=$id" >>"$GITHUB_OUTPUT"
+
+  try:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: write # to see drafts
+    defaults:
+      run:
+        shell: bash
+    env:
+      ID: ${{ needs.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/files.mjs "$TAG" files "$ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: scripts/try.sh files "$TAG" files
+
+  ready:
+    needs: [draft, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      ID: ${{ needs.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node scripts/files.mjs "$TAG" files "$ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(scripts/ready.sh "$TAG" "$ID" files)
+          echo "$TAG works on all six systems. [Publish it]($url): Edit, then Publish release." >>"$GITHUB_STEP_SUMMARY"

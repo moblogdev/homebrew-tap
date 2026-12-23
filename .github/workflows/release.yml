@@ -1,0 +1,96 @@
+name: release
+run-name: release ${{ github.event.release.tag_name || inputs.tag }}
+
+# When a release is published: updates the Homebrew formula, publishes the npm packages, and installs moblog each way on
+# clean machines. A rehearsal (v0.2.0-rc.1) does the same, but leaves the formula and npm's `latest` alone. Run it again
+# with the tag if a job failed: what is done already is left as it is.
+#
+# npm trusts this file by its name (scripts/npm-setup.sh): renaming it stops the publishing.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A published release's tag, like v0.2.0
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  # A draft that `check` tried is made by this repository's workflow; one published before that isn't.
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      rehearsal: ${{ steps.release.outputs.prerelease }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >release.json
+          jq -r '"prerelease=\(.prerelease)"' release.json >>"$GITHUB_OUTPUT"
+          [ "$(jq -r .author.login release.json)" = "github-actions[bot]" ] ||
+            { echo "::error::$TAG was published without its tests: run check on a draft first"; exit 1; }
+
+  formula:
+    needs: tested
+    if: needs.tested.outputs.rehearsal == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - run: node scripts/files.mjs "$TAG" "$RUNNER_TEMP/files"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Formula/moblog.rb
+        run: |
+          mkdir -p Formula
+          node scripts/formula.mjs "$TAG" "$RUNNER_TEMP/files" >Formula/moblog.rb
+          git add Formula
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "moblog ${TAG#v}"
+          git push origin HEAD:main
+
+  npm:
+    needs: tested
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # npm's trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/files.mjs "$TAG" files
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node scripts/npm.mjs "$TAG" files packages
+      - run: scripts/npm-publish.sh "$TAG" packages
+
+  install:
+    needs: [tested, formula, npm]
+    if: ${{ !cancelled() && needs.npm.result == 'success' && needs.formula.result != 'failure' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/install.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+      staged: true
