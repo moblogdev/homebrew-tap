@@ -1,0 +1,55 @@
+.github/workflows/check.yml
+  s_9603ee032f59d3::t_e9703b52a70ddc 1-88
+.github/workflows/install.yml
+  s_9603ee032f59d3::t_000aef434fdf23 1-75
+scripts/npm.mjs
+  s_9603ee032f59d3::t_a5e0fd1fd7560c 1-77
+scripts/ready.sh
+  s_9603ee032f59d3::t_3aff368d9ca347 1-35
+.github/workflows/release.yml
+  s_9603ee032f59d3::t_0c02cfabb069de 1-96
+scripts/try.sh
+  s_9603ee032f59d3::t_7bc4f528dd9908 1-78
+scripts/npm-setup.sh
+  s_9603ee032f59d3::t_9886f6a700e3d7 1-56
+scripts/publish.test.mjs
+  s_9603ee032f59d3::t_8ed072826dc41c 1-158
+scripts/release.test.mjs
+  s_9603ee032f59d3::t_035262e1e2d377 1-89
+scripts/launcher.test.mjs
+  s_9603ee032f59d3::t_2bf4da0a445335 1-104
+scripts/formula.mjs
+  s_9603ee032f59d3::t_3a9887b0e09080 1-60
+scripts/npm-publish.sh
+  s_9603ee032f59d3::t_9920fc8c024ba7 1-44
+.github/workflows/test.yml
+  s_9603ee032f59d3::t_4f415de9a3d040 1-27
+scripts/licence.mjs
+  s_9603ee032f59d3::t_0b0aeba60d456d 1-7
+scripts/names.mjs
+  s_9603ee032f59d3::t_6855a9caea4bdc 1-22
+npm/cli/README.md
+  s_9603ee032f59d3::t_ebb2f095bb6e26 1-23
+README.md
+  s_9603ee032f59d3::t_f970b8edd7fbc5 1-63
+scripts/files.mjs
+  s_9603ee032f59d3::t_93e4b8217b15fc 1-47
+npm/cli/bin/moblog.js
+  s_9603ee032f59d3::t_c6965769bbe034 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "120de4fc3181f49fa0f4a6615c6540ba4e6c3284",
+  "prompts": {},
+  "sessions": {
+    "s_9603ee032f59d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30205f16-9ff9-48df-be67-1db9305e328a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Thiago M. Dolabella <thiago.dmont@gmail.com>"
+    }
+  }
+}
