@@ -39,7 +39,11 @@ case $way in
     arch=$(node -p process.arch)
     name=moblog_${version}_${os}_${arch/x64/amd64}
     mkdir "$tmp/files"
-    if [ "$os" = windows ]; then unzip -q "$from/$name.zip" -d "$tmp/files"; else tar -xzf "$from/$name.tar.gz" -C "$tmp/files"; fi
+    if [ "$os" = windows ]; then
+      "$(cygpath -S)/tar" -xf "$from/$name.zip" -C "$tmp/files" # Windows' own tar reads zips
+    else
+      tar -xzf "$from/$name.tar.gz" -C "$tmp/files"
+    fi
     for f in LICENSE THIRD_PARTY_LICENSES completions/moblog.{bash,zsh,fish}; do
       [ -s "$tmp/files/$f" ] || fail "$name has no $f"
     done

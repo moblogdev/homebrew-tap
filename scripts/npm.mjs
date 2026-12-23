@@ -1,7 +1,7 @@
 // Makes the npm packages of a release: @moblog/cli, and one per system with its program.
 //   node scripts/npm.mjs TAG DIR OUT   DIR has the release's files; OUT gets a .tgz for each package
 // Nothing runs when they are installed: npm picks the system's package by its os and cpu.
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checked } from "./files.mjs";
@@ -15,11 +15,15 @@ const packages = resolve(out);
 const work = join(packages, "packages");
 rmSync(work, { recursive: true, force: true });
 
-/** Extracts files of an archive into a folder. Relative names: a tar on Windows takes D:\ for another computer. */
+// Windows' own tar, not the one Git brings. It reads zips, as macOS' does; Linux' can't.
+const tar = process.platform === "win32" ? join(process.env.SystemRoot, "System32", "tar.exe") : "tar";
+
+/** Extracts files of an archive into a folder. */
 function extract(archive, files, to) {
   mkdirSync(to, { recursive: true });
   cpSync(join(dir, archive), join(to, archive));
-  const [command, args] = archive.endsWith(".zip") ? ["unzip", ["-q", "-o", archive]] : ["tar", ["-xzf", archive]];
+  const unzip = archive.endsWith(".zip") && process.platform === "linux";
+  const [command, args] = unzip ? ["unzip", ["-q", "-o", archive]] : [tar, ["-xf", archive]];
   execFileSync(command, [...args, ...files], { cwd: to, stdio: "inherit" });
   rmSync(join(to, archive));
 }
@@ -27,8 +31,8 @@ function extract(archive, files, to) {
 /** Writes a package's package.json, and packs it into out. */
 function pack(folder, manifest) {
   writeFileSync(join(folder, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  // Through a shell on Windows, where npm is a script.
-  execFileSync("npm", ["pack", "--silent", "--pack-destination", packages], { cwd: folder, stdio: "inherit", shell: process.platform === "win32" });
+  // Through a shell: on Windows npm is a script.
+  execSync(`npm pack --silent --pack-destination "${packages}"`, { cwd: folder, stdio: "inherit" });
 }
 
 const about = (license) => ({
