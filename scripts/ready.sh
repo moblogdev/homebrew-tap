@@ -10,7 +10,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 gh api "$releases/$id" >"$tmp/tested.json"
-jq -j .body "$tmp/tested.json" >"$tmp/notes.md"
+# A rehearsal has the notes of the version it is for, and their commands don't install it.
+rehearsal="> This is a rehearsal of $(sed 's/^v//; s/-.*//' <<<"$tag"), not a version to use. The commands below install finished versions only."
+jq -j --arg rehearsal "$rehearsal" \
+  'if .prerelease and (.body | startswith($rehearsal) | not) then "\($rehearsal)\n\n\(.body)" else .body end' \
+  "$tmp/tested.json" >"$tmp/notes.md"
 jq -n --arg tag "$tag" --arg name "moblog ${tag#v}" --rawfile notes "$tmp/notes.md" \
   --argjson prerelease "$(jq .prerelease "$tmp/tested.json")" \
   '{tag_name: $tag, target_commitish: "main", name: $name, body: $notes, draft: true, prerelease: $prerelease}' |

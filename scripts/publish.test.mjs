@@ -54,7 +54,8 @@ else if (method === "POST" && url.startsWith("https://uploads.github.com/repos/o
   const digest = state.spoil === name ? "0".repeat(64) : createHash("sha256").update(data).digest("hex");
   release.assets.push({ name, digest: "sha256:" + digest }); save(); answer({});
 } else if (method === "POST" && url === "repos/o/r/releases") {
-  const id = 1000 + state.releases.length;
+  const id = (state.next ??= 1000 + state.releases.length);
+  state.next += 1;
   const made = { id, author: { login: "github-actions[bot]" }, html_url: "https://github.com/o/r/releases/" + id,
     upload_url: "https://uploads.github.com/repos/o/r/releases/" + id + "/assets{?name,label}", assets: [], ...JSON.parse(fs.readFileSync(0, "utf8")) };
   state.releases.push(made); save(); answer(made);
@@ -93,10 +94,14 @@ describe("ready.sh", () => {
     assert.equal(r.stdout.trim(), "https://github.com/o/r/releases/1004");
   });
 
-  it("a rehearsal stays one", () => {
+  it("a rehearsal stays one, and its notes say so once, however often it is tried", () => {
     const github = standIn("rehearsal", "gh", gh, { releases: [{ ...releases[1], prerelease: true }] });
     assert.equal(github.run("ready.sh", "v1.2.3", "7", files).status, 0);
-    assert.deepEqual(github.state().releases.map((x) => [x.id, x.prerelease]), [[1001, true]]);
+    const said = [[1001, true, `> This is a rehearsal of 1.2.3, not a version to use. The commands below install finished versions only.\n\n${notes}`]];
+    const left = () => github.state().releases.map((x) => [x.id, x.prerelease, x.body]);
+    assert.deepEqual(left(), said);
+    assert.equal(github.run("ready.sh", "v1.2.3", "1001", files).status, 0);
+    assert.deepEqual(left(), said.map(([, ...rest]) => [1002, ...rest]));
   });
 
   it("keeps the tested draft, and only it, when a file changed on the way", () => {
