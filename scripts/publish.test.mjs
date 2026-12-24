@@ -27,8 +27,9 @@ const save = () => fs.writeFileSync(file, JSON.stringify(state)), stop = (code, 
 ${code}`,
     { mode: 0o755 },
   );
-  // No sleep between npm's answers.
-  writeFileSync(join(dir, "sleep"), "#!/bin/sh\n", { mode: 0o755 });
+  // Nobody waits: sleep only moves the clock.
+  writeFileSync(join(dir, "clock"), "0");
+  writeFileSync(join(dir, "sleep"), `#!/bin/sh\necho $(($(cat '${dir}/clock') + $1)) >'${dir}/clock'\n`, { mode: 0o755 });
   const env = { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: "o/r", GITHUB_STEP_SUMMARY: join(dir, "summary") };
   return {
     run: (script, ...a) => spawnSync(`scripts/${script}`, a, { encoding: "utf8", env }),
@@ -111,8 +112,13 @@ const npm = `
 state.calls.push(args.join(" ").replace(/\\S*\\/(?=[^/]*\\.tgz)/, "")); save();
 const [what] = args, spec = args.find((a) => a.includes("@moblog/") || a.endsWith(".tgz")) ?? "";
 const name = spec.endsWith(".tgz") ? spec.replace(/.*\\/moblog-cli/, "@moblog/cli").replace(/-(\\d+\\.\\d+\\.\\d+.*)\\.tgz$/, "@$1") : spec;
-if (what === "view") { if (state.on.includes(name)) console.log(name.split("@").pop()); else stop(1, "E404"); }
-else if (what === "publish") { if (state.on.includes(name)) stop(1, "E403 over a published version"); state.on.push(name); save(); }
+// npm serves a version once it has scanned it: \`from\` has the second it does, for those published here.
+const clock = Number(fs.readFileSync(__dirname + "/clock", "utf8")), from = (state.from ??= {});
+if (what === "view") { if (state.on.includes(name) || from[name] <= clock) console.log(name.split("@").pop()); else stop(1, "E404"); }
+else if (what === "publish") {
+  if (state.on.includes(name) || name in from) stop(1, "npm error it was published before");
+  from[name] = clock + (state.scan ?? 0); save();
+}
 else if (what === "stage") { if (state.staged) stop(1, "npm error code E409\\nalready staged"); if (state.refuse) stop(1, "npm error code E401"); state.staged = name; save(); console.log("staged with id 1"); }
 else stop(2, "npm " + args.join(" "));
 `;
@@ -148,6 +154,31 @@ describe("npm-publish.sh", () => {
     const all = standIn("done", "npm", npm, { calls: [], on: ["@moblog/cli", ...names].map((x) => `${x}@1.2.3`) });
     assert.equal(all.run("npm-publish.sh", "v1.2.3", "packages").status, 0);
     assert.deepEqual(did(all), []);
+  });
+
+  it("waits while npm scans what it published, and only then stages @moblog/cli", () => {
+    const n = standIn("scan", "npm", npm, { calls: [], on: [], scan: 16 * 60 });
+    const r = n.run("npm-publish.sh", "v1.2.3", "packages");
+    assert.equal(r.status, 0, r.stderr);
+    const calls = n.state().calls;
+    assert.ok(calls.indexOf("stage publish moblog-cli-1.2.3.tgz --access public --tag latest") > calls.lastIndexOf(`view ${names[5]}@1.2.3 version`));
+    assert.equal(did(n).length, 7);
+  });
+
+  it("gives up on a version npm keeps, says which, and stages nothing", () => {
+    const n = standIn("held", "npm", npm, { calls: [], on: names.slice(1).map((x) => `${x}@1.2.3`), scan: 1e9 });
+    const r = n.run("npm-publish.sh", "v1.2.3", "packages");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /@moblog\/cli-darwin-arm64@1\.2\.3/);
+    assert.deepEqual(did(n).map((c) => c.split(" ")[0]), ["publish"]);
+  });
+
+  it("run again during the scan, says to wait instead of only npm's refusal", () => {
+    const n = standIn("early", "npm", npm, { calls: [], on: [], from: { "@moblog/cli-darwin-arm64@1.2.3": 1e9 } });
+    const r = n.run("npm-publish.sh", "v1.2.3", "packages");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /published before[^]*npm view @moblog\/cli-darwin-arm64@1\.2\.3/);
+    assert.deepEqual(did(n).map((c) => c.split(" ")[0]), ["publish"]);
   });
 
   it("fails when npm refuses", () => {

@@ -11,20 +11,20 @@ case $version in *-*) tag=next ;; esac # a rehearsal: npm install -g @moblog/cli
 there() { [ "$(npm view "$1@$version" version 2>/dev/null)" = "$version" ]; }
 
 systems=(darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-arm64 win32-x64)
+specs=()
 for system in "${systems[@]}"; do
-  if there "@moblog/cli-$system"; then
-    echo "@moblog/cli-$system@$version is on npm already"
-  else
-    npm publish "$dir/moblog-cli-$system-$version.tgz" --access public --tag "$tag"
+  name=@moblog/cli-$system
+  specs+=("$name@$version")
+  if there "$name"; then
+    echo "$name@$version is on npm already"
+  elif ! npm publish "$dir/moblog-cli-$system-$version.tgz" --access public --tag "$tag"; then
+    echo "npm-publish: if an earlier run published $name@$version, npm is still scanning it:" \
+      "run this again once \`npm view $name@$version\` finds it" >&2
+    exit 1
   fi
 done
-for system in "${systems[@]}"; do
-  for ((i = 0; ; i++)); do
-    if there "@moblog/cli-$system"; then break; fi
-    if [ "$i" = 30 ]; then echo "npm-publish: npm doesn't serve @moblog/cli-$system@$version after 5 minutes" >&2; exit 1; fi
-    sleep 10
-  done
-done
+# @moblog/cli asks for exactly these: nobody should be able to approve it while they can't be installed.
+"$(dirname "$0")/npm-wait.sh" "${specs[@]}"
 
 if there @moblog/cli; then
   echo "@moblog/cli@$version is on npm already"
@@ -40,5 +40,5 @@ cat >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}" <<SUMMARY
 
 It is staged: nobody can install it until a maintainer approves it, at
 https://www.npmjs.com/package/@moblog/cli (Staged) or with \`npm stage list @moblog/cli\` and \`npm stage approve <id>\`.
-Then run the workflow \`install\` with the same tag.
+Then run the workflow \`install\` with the same tag: it waits until npm has scanned it, and installs it on clean machines.
 SUMMARY

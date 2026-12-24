@@ -56,6 +56,9 @@ The program is built elsewhere: moblog's code isn't public. From there on, every
    alone.
 4. `@moblog/cli` is staged on npm: someone approves it there with two-factor authentication, and runs `install` again.
 
+npm scans every package before anyone can install it, which takes about 5 minutes, sometimes 15 or more. Both workflows
+wait for it. If npm keeps one for longer, they stop and say which: run them again once `npm view` finds it.
+
 `@moblog/cli` is a [launcher](npm/cli/bin/moblog.js) that runs the program of one of six packages
 (`@moblog/cli-darwin-arm64` and the like): npm installs only the one for your system. No package has install scripts.
 

@@ -25,7 +25,23 @@ env:
   TAG: ${{ inputs.tag }}
 
 jobs:
+  # Just approved, @moblog/cli can't be installed yet: npm scans it first.
+  npm:
+    if: ${{ !inputs.staged }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: scripts/npm-wait.sh "@moblog/cli@${TAG#v}"
+
   install:
+    needs: npm
+    if: ${{ !cancelled() && needs.npm.result != 'failure' }}
     name: ${{ matrix.os }}
     strategy:
       fail-fast: false

@@ -68,7 +68,7 @@ jobs:
   npm:
     needs: tested
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45 # npm scans the packages before it serves them (scripts/npm-wait.sh)
     permissions:
       contents: read
       id-token: write # npm's trusted publishing
