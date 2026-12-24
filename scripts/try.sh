@@ -52,7 +52,10 @@ case $way in
     node scripts/npm.mjs "$tag" "$from" "$tmp/packages"
     npm_global "$tmp/packages/moblog-cli-$version.tgz" "$tmp/packages/moblog-cli-$(node -p 'process.platform + "-" + process.arch')-$version.tgz"
     ;;
-  npm) npm_global "${from:-@moblog/cli@$version}" ;;
+  npm)
+    case $from in '' | /*) ;; *) from=$PWD/$from ;; esac # to npm, packages/x.tgz isn't a file
+    npm_global "${from:-@moblog/cli@$version}"
+    ;;
   curl)
     curl -fsSL https://moblog.dev/install.sh | MOBLOG_VERSION=$tag MOBLOG_INSTALL_DIR=$tmp/bin sh
     works "$tmp/bin/moblog"

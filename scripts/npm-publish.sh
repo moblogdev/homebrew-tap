@@ -5,6 +5,7 @@
 #   scripts/npm-publish.sh TAG DIR   DIR has the .tgz files
 set -euo pipefail
 version=${1#v} dir=$2
+case $dir in /*) ;; *) dir=$PWD/$dir ;; esac # to npm, packages/x.tgz is a repository on GitHub, not a file
 tag=latest
 case $version in *-*) tag=next ;; esac # a rehearsal: npm install -g @moblog/cli@next
 

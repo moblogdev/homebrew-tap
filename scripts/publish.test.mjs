@@ -116,6 +116,8 @@ describe("ready.sh", () => {
 const npm = `
 state.calls.push(args.join(" ").replace(/\\S*\\/(?=[^/]*\\.tgz)/, "")); save();
 const [what] = args, spec = args.find((a) => a.includes("@moblog/") || a.endsWith(".tgz")) ?? "";
+// To npm, packages/x.tgz is a repository on GitHub, not a file.
+if (spec.endsWith(".tgz") && !/^[./]/.test(spec)) stop(128, "npm error command git ls-remote ssh://git@github.com/" + spec + ".git");
 const name = spec.endsWith(".tgz") ? spec.replace(/.*\\/moblog-cli/, "@moblog/cli").replace(/-(\\d+\\.\\d+\\.\\d+.*)\\.tgz$/, "@$1") : spec;
 // npm serves a version once it has scanned it: \`from\` has the second it does, for those published here.
 const clock = Number(fs.readFileSync(__dirname + "/clock", "utf8")), from = (state.from ??= {});
