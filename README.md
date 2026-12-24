@@ -3,8 +3,6 @@
 [moblog](https://moblog.dev) keeps the logs of your apps. This repository has the releases of its command line and
 their Homebrew formula.
 
-> The first version isn't out yet. These commands will work when it is.
-
 ## Install
 
 | | |
