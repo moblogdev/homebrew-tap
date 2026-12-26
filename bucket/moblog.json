@@ -1,0 +1,18 @@
+{
+    "##": "Written by the release workflow (scripts/manifest.mjs). Don't edit it here.",
+    "version": "0.3.0",
+    "description": "Search, tail and query your apps' logs from the terminal",
+    "homepage": "https://moblog.dev",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/moblogdev/homebrew-tap/releases/download/v0.3.0/moblog_0.3.0_windows_amd64.zip",
+            "hash": "c2ddd44f022ed3237b1aa69b3c06e8a68560ef4fe80f9f928c6b9de1a8f469a3"
+        },
+        "arm64": {
+            "url": "https://github.com/moblogdev/homebrew-tap/releases/download/v0.3.0/moblog_0.3.0_windows_arm64.zip",
+            "hash": "0ba489f1a52ba85d6d8a662ccdf2febe0738a2c436d4eb766839eb37b4202253"
+        }
+    },
+    "bin": "moblog.exe"
+}
