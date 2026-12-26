@@ -1,7 +1,7 @@
 name: install
 run-name: install ${{ inputs.tag }}
 
-# Installs a published version on clean machines the way people do: npm, Homebrew and moblog.dev/install.sh. `release`
+# Installs a published version on clean machines the way people do: npm, Homebrew, Scoop and moblog.dev/install.sh. `release`
 # runs it; run it once more when @moblog/cli is approved on npm, to have that package from npm too.
 on:
   workflow_call:
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      # @moblog/cli can't be had from npm before its approval, nor a rehearsal's formula from the tap: made again here.
+      # @moblog/cli can't be had from npm before its approval, nor a rehearsal's formula or manifest from here: made again.
       - name: What isn't public yet
         if: inputs.staged || contains(inputs.tag, '-')
         env:
@@ -68,6 +68,7 @@ jobs:
           node scripts/files.mjs "$TAG" files
           node scripts/npm.mjs "$TAG" files packages
           node scripts/formula.mjs "$TAG" files >moblog.rb
+          node scripts/manifest.mjs "$TAG" files >moblog.json
       - name: npm
         env:
           STAGED: ${{ inputs.staged }}
@@ -89,3 +90,8 @@ jobs:
           else
             docker run --rm -v "$PWD:/tap:ro" homebrew/brew bash -c 'cp -r /tap ~/tap && ~/tap/scripts/try.sh brew "$@"' try "$TAG" "$formula"
           fi
+      - name: Scoop
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: |
+          case $TAG in *-*) manifest=moblog.json ;; *) manifest= ;; esac
+          scripts/try.sh scoop "$TAG" "$manifest"

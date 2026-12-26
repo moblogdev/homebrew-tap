@@ -4,7 +4,9 @@
 #   scripts/try.sh npm TAG [TARBALL]    from npm (@moblog/cli itself from TARBALL, while it waits for its approval)
 #   scripts/try.sh curl TAG             with https://moblog.dev/install.sh
 #   scripts/try.sh brew TAG [FORMULA]   with Homebrew (FORMULA, for a rehearsal: it never gets to the tap)
-# npm and files install into a temporary folder; brew installs, and uninstalls at the end.
+#   scripts/try.sh scoop TAG [MANIFEST] with Scoop, on Windows (MANIFEST, for a rehearsal too)
+# npm and files install into a temporary folder; brew installs, and uninstalls at the end; scoop installs Scoop itself into
+# a temporary folder, and leaves that folder in the user's PATH.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 way=$1 tag=$2 from=${3:-}
@@ -81,5 +83,22 @@ case $way in
     brew uninstall "$formula"
     [ -z "$from" ] || brew untap moblogdev/rehearsal
     ;;
-  *) fail "files, npm, curl or brew" ;;
+  scoop)
+    export SCOOP
+    SCOOP=$(cygpath -w "$tmp/scoop")
+    ps() { powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "\$ErrorActionPreference = 'Stop'; $1; exit \$LASTEXITCODE"; }
+    # -RunAsAdmin: Scoop refuses an administrator, which CI's machines are, without it.
+    ps "& ([scriptblock]::Create((irm https://get.scoop.sh))) -RunAsAdmin"
+    scoop="& '$SCOOP\\shims\\scoop.ps1'"
+    if [ -n "$from" ]; then
+      manifest=$(cygpath -wa "$from")
+    else
+      manifest=moblog/moblog
+      ps "$scoop bucket add moblog https://github.com/moblogdev/homebrew-tap"
+    fi
+    ps "$scoop install '$manifest'"
+    works "$tmp/scoop/shims/moblog.exe"
+    ps "$scoop uninstall moblog"
+    ;;
+  *) fail "files, npm, curl, brew or scoop" ;;
 esac

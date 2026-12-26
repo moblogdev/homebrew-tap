@@ -1,4 +1,4 @@
-// The formula and the npm packages of a made-up release, and what is refused.
+// The formula, the Scoop manifest and the npm packages of a made-up release, and what is refused.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,6 +50,20 @@ it("the formula has each system's archive and its checksum", () => {
   );
 });
 
+it("the Scoop manifest has both Windows archives and their checksums", () => {
+  const dir = release("scoop", "1.2.3");
+  const { stdout, status, stderr } = script("manifest.mjs", "v1.2.3", dir);
+  assert.equal(status, 0, stderr);
+  const sums = readFileSync(join(dir, "checksums.txt"), "utf8");
+  const { version, license, bin, architecture } = JSON.parse(stdout);
+  assert.deepEqual([version, license, bin, Object.keys(architecture)], ["1.2.3", "MIT", "moblog.exe", ["64bit", "arm64"]]);
+  for (const [name, system] of [["64bit", "windows_amd64"], ["arm64", "windows_arm64"]]) {
+    const { url, hash } = architecture[name];
+    assert.equal(url, `https://github.com/moblogdev/homebrew-tap/releases/download/v1.2.3/moblog_1.2.3_${system}.zip`);
+    assert.match(sums, new RegExp(`^${hash}  moblog_1\\.2\\.3_${system}\\.zip$`, "m"));
+  }
+});
+
 it("the npm packages: the program for each system, and @moblog/cli that asks for exactly them", () => {
   const out = join(tmp, "packages");
   const { status, stderr } = script("npm.mjs", "v1.2.3", release("npm", "1.2.3"), out);
@@ -75,7 +89,7 @@ it("refuses files that aren't what checksums.txt says, or not all there", () => 
   assert.match(script("formula.mjs", "v1.2.3", changed).stderr, /moblog_1\.2\.3_linux_amd64\.tar\.gz doesn't match checksums\.txt/);
   const missing = release("missing", "1.2.3");
   rmSync(join(missing, "moblog_1.2.3_windows_arm64.zip"));
-  assert.match(script("formula.mjs", "v1.2.3", missing).stderr, /the release has .*want/);
+  for (const name of ["formula.mjs", "manifest.mjs"]) assert.match(script(name, "v1.2.3", missing).stderr, /the release has .*want/);
   const extra = release("extra", "1.2.3");
   writeFileSync(join(extra, "notes.txt"), "");
   assert.match(script("npm.mjs", "v1.2.3", extra, join(tmp, "none")).stderr, /the release has .*notes\.txt/);

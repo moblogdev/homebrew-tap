@@ -1,13 +1,14 @@
 # moblog's command line
 
-[moblog](https://moblog.dev) keeps the logs of your apps. This repository has the releases of its command line and
-their Homebrew formula.
+[moblog](https://moblog.dev) keeps the logs of your apps. This repository has the releases of its command line,
+their Homebrew formula and their Scoop manifest.
 
 ## Install
 
 | | |
 |---|---|
 | macOS and Linux, with [Homebrew](https://brew.sh) | `brew install moblogdev/tap/moblog` |
+| Windows, with [Scoop](https://scoop.sh) | `scoop bucket add moblog https://github.com/moblogdev/homebrew-tap`, then `scoop install moblog` |
 | macOS, Linux and Windows, with Node | `npm install -g @moblog/cli` |
 | macOS and Linux, with a script | `curl -fsSL https://moblog.dev/install.sh \| sh` |
 
@@ -22,6 +23,7 @@ short enough to read first.
 | Installed with | Upgrade | Remove |
 |---|---|---|
 | Homebrew | `brew upgrade moblogdev/tap/moblog` | `brew uninstall moblog` |
+| Scoop | `scoop update moblog` | `scoop uninstall moblog` |
 | npm | `npm install -g @moblog/cli@latest` | `npm uninstall -g @moblog/cli` |
 | the script | run it again | `rm ~/.local/bin/moblog` |
 
@@ -48,10 +50,10 @@ The program is built elsewhere: moblog's code isn't public. From there on, every
    It tries the files, and the npm packages made from them, on macOS, Linux and Windows, on both processors. When they
    work, the draft loses its "(not tested yet)".
 2. Someone publishes the draft.
-3. The workflow [`release`](.github/workflows/release.yml) then writes [`Formula/moblog.rb`](Formula), publishes the npm
-   packages, and installs that version on clean machines with Homebrew, npm and the script
-   ([`install`](.github/workflows/install.yml)). A rehearsal, like `v0.2.0-rc.1`, leaves the formula and npm's `latest`
-   alone.
+3. The workflow [`release`](.github/workflows/release.yml) then writes [`Formula/moblog.rb`](Formula) and
+   [`bucket/moblog.json`](bucket), publishes the npm packages, and installs that version on clean machines with
+   Homebrew, Scoop, npm and the script ([`install`](.github/workflows/install.yml)). A rehearsal, like `v0.2.0-rc.1`,
+   leaves the formula, the manifest and npm's `latest` alone.
 4. `@moblog/cli` is staged on npm: someone approves it there with two-factor authentication, and runs `install` again.
 
 npm scans every package before anyone can install it, which takes about 5 minutes, sometimes 15 or more. Both workflows
