@@ -2,28 +2,28 @@
 class Moblog < Formula
   desc "Search, tail and query your apps' logs from the terminal"
   homepage "https://moblog.dev"
-  version "0.3.0"
+  version "0.4.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.3.0/moblog_0.3.0_darwin_arm64.tar.gz"
-      sha256 "fc8ba081536336ca8dd497a4049fe25c88429a54c3a6c46a69ff2479b112bf32"
+      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.4.0/moblog_0.4.0_darwin_arm64.tar.gz"
+      sha256 "4fa200e8e18fb57f5ca10dd81ef29c1c85f9d8e55647941c8001b736bd7362e2"
     end
     on_intel do
-      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.3.0/moblog_0.3.0_darwin_amd64.tar.gz"
-      sha256 "06e5b7c521c7a5707f2f8eb551192eae0a94b9658e3584e931021fc58dfd1220"
+      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.4.0/moblog_0.4.0_darwin_amd64.tar.gz"
+      sha256 "8bd7b1a147776600023ea565ac9ffdf5c945f0da05a4c1c5a4f65cdefe2f7dc8"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.3.0/moblog_0.3.0_linux_arm64.tar.gz"
-      sha256 "3e411b0dac15db731c87290469116f3938d9beee4c31f6f78883487eb27130c7"
+      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.4.0/moblog_0.4.0_linux_arm64.tar.gz"
+      sha256 "f25162fa9354cd3376b41c00ebc81e2ea35efbdd183fb51cb8c500bf8f638818"
     end
     on_intel do
-      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.3.0/moblog_0.3.0_linux_amd64.tar.gz"
-      sha256 "af6269c87bdca35cb38394f1a557024e9f487df53d6723693874265fc160a4dd"
+      url "https://github.com/moblogdev/homebrew-tap/releases/download/v0.4.0/moblog_0.4.0_linux_amd64.tar.gz"
+      sha256 "63ffbd5d177048dd53208999f6d07062eab8ddaa429f01c53c864ba2bde5044c"
     end
   end
 
